@@ -19,13 +19,34 @@
         <span class="head-meta">{{ metaInfo }}</span>
       </header>
       <RouterView :key="$route.path" />
+      <div v-if="routeFailure" class="route-failure" role="alert">
+        <p><strong>页面脚本加载失败：</strong>{{ routeFailure.message }}</p>
+        <p class="page-desc">本次导航已中止，画面停留在原页面，已提交的核对申请可在原页面查看真实受理状态。脚本恢复后可重试进入。</p>
+        <div class="row-actions">
+          <button class="btn primary" type="button" @click="retryRoute">重试进入</button>
+          <button class="btn" type="button" @click="clearRouteFailure">关闭提示</button>
+        </div>
+      </div>
     </main>
   </div>
 </template>
 
 <script setup lang="ts">
 import { computed, onMounted, ref } from 'vue'
+import { useRouter } from 'vue-router'
 import { downloadAllJson, downloadCrossModuleCsv, batchResetAll, generateCrossModuleReport } from '@/api/local-service'
+import { useRouteFailure } from '@/router/routeError'
+
+const router = useRouter()
+const { failure, clearRouteFailure } = useRouteFailure()
+const routeFailure = computed(() => failure.value)
+
+function retryRoute() {
+  if (!failure.value) return
+  const target = failure.value.path
+  clearRouteFailure()
+  router.push(target).catch(() => { /* 再次失败会由 router.onError 重新登记提示 */ })
+}
 
 const reportSummary = ref('')
 const metaInfo = computed(() => reportSummary.value)
